@@ -8,4 +8,10 @@
 <body><div id="root"><p id="wait">Zelí se rozbaluje…</p></div><script>
 // iPhone z plochy: stránka je po startu nižší než displej a na 100vh doroste až za chvíli. Když nedoroste, obsah se jí přizpůsobí, aby spodní lišta nebyla uříznutá.
 if(navigator.standalone){const s=document.documentElement.style,p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;width:0;height:100vh';document.body.append(p);
-const fit=()=>{const full=p.offsetHeight;if(innerHeight>=full-1)s.removeProperty('--h');else if(innerHeight>innerWidth)s.setProperty('--h',innerHeight+'px')};setTimeout(()=>{fit();addEventListener('resize',fit)},2000)}</script><script src="app.js" defer></script><script>if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></body></html>
+const fit=()=>{const full=p.offsetHeight;if(innerHeight>=full-1)s.removeProperty('--h');else if(innerHeight>innerWidth)s.setProperty('--h',innerHeight+'px')};setTimeout(()=>{fit();addEventListener('resize',fit)},2000)}</script><script src="app.js" defer></script><script>if('serviceWorker'in navigator){
+// Appka na ploše zůstává v paměti i několik dní. Po návratu se zeptá na novou verzi a načte ji, ale nikdy při otevřeném okně nebo psaní.
+const sw=navigator.serviceWorker;let reg,stale=false,seen=Date.now();const had=!!sw.controller;
+const busy=()=>document.querySelector('[aria-modal=true]')||/INPUT|TEXTAREA/.test(document.activeElement?.tagName),swap=()=>{if(stale&&!document.hidden&&Date.now()-seen<15000&&!busy())location.reload()};
+addEventListener('load',()=>sw.register('sw.js').then(r=>{reg=r}).catch(()=>{}));
+sw.addEventListener('controllerchange',()=>{if(had){stale=true;swap()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;seen=Date.now();swap();reg?.update().catch(()=>{})})}</script></body></html>
